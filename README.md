@@ -1,81 +1,97 @@
 # Fog Visibility & Vehicle Detection
 
-A Streamlit web app that scores how visible the road is in foggy conditions and detects vehicles using YOLOv8. It works on images and on video.
+**Explore road images and video with vehicle detection and an interpretable visibility score.**
 
-## What it does
+A Streamlit application that combines pretrained YOLOv8n vehicle detection, OpenCV image features, and a small Logistic Regression experiment. The interface brings detections, condition labels, model output, and visualizations into one workflow.
 
-**Image mode**
+`Python` · `Streamlit` · `OpenCV` · `YOLOv8` · `scikit-learn`
 
-1. You upload 7 or more fog images.
-2. YOLOv8n detects vehicles in each image (cars, trucks, buses, bicycles, motorcycles) and draws boxes with a vehicle count.
-3. Each image is contrast-enhanced (CLAHE) and four features are measured: brightness, contrast, sharpness and saturation.
-4. A visibility index (0 to 100) and a condition label (`GOOD`, `CAUTION`, `POOR` or `CRITICAL`) are calculated for each image.
-5. A Logistic Regression model is trained on the results and its accuracy and classification report are shown.
-6. You upload one new image and get both the rule-based condition and the ML-predicted condition, with a confidence score, plus charts (distributions, pair plot, confusion matrix, prediction probabilities).
+[Workflow](#workflow) · [Visibility score](#visibility-score) · [Run locally](#run-locally) · [Design & limitations](#design--limitations)
 
-**Video mode**
+## At a glance
 
-1. You upload a video.
-2. Every frame gets vehicle detection, the vehicle count, the visibility index and the condition label.
-3. Each detected vehicle shows its position and whether it is moving up, moving down or stationary.
-4. Press **Stop (q)** to end the video early.
+| Input | Output |
+| :--- | :--- |
+| Seven or more road images | Vehicle boxes and counts, image features, visibility labels, and a training summary |
+| A new image after successful training | Rule-based condition, ML prediction, confidence, and diagnostic charts |
+| A video clip | Frame-by-frame vehicle annotations, counts, position information, and visibility labels |
 
-## How the visibility index works
+Detected classes are car, truck, bus, bicycle, and motorcycle, filtered at confidence **0.50 or higher**.
 
-```
-visibility_index = 0.40 * contrast_score
-                 + 0.40 * sharpness_score
-                 + 0.20 * saturation_score
-```
+## Workflow
 
-Each score is scaled to 0 to 100 (contrast / 70, sharpness / 500, saturation / 100).
+```text
+Images → vehicle detection → annotated preview → CLAHE enhancement
+       → image features → visibility labels → Logistic Regression → new-image prediction
 
-| Visibility index | Condition |
-|---|---|
-| 70 and above | GOOD |
-| 40 to 69 | CAUTION |
-| 20 to 39 | POOR |
-| below 20 | CRITICAL |
-
-Vehicles are only counted when the detector is at least 50% confident.
-
-## Files
-
-| File | Purpose |
-|---|---|
-| `app.py` | The application |
-| `requirements.txt` | Python libraries to install |
-| `packages.txt` | System libraries OpenCV needs on the server (used by Streamlit Community Cloud) |
-
-## Run it on your own computer
-
-You need Python 3.11.
-
-```bash
-pip install -r requirements.txt
-streamlit run app.py
+Video  → frame-by-frame detection + image features → annotated frames
 ```
 
-The first run downloads the `yolov8n.pt` weights automatically, so it needs an internet connection. The app opens at http://localhost:8501.
+In image mode, the measured features are brightness, contrast, Laplacian sharpness, and saturation. The training section uses the generated condition labels and displays classification metrics when the uploaded data permits training. Prediction charts include feature distributions, a confusion matrix, and class probabilities.
 
-## Deploy it online (Streamlit Community Cloud)
+## Visibility score
 
-1. Put `app.py`, `requirements.txt` and `packages.txt` in a GitHub repository.
-2. Go to [share.streamlit.io](https://share.streamlit.io) and sign in with GitHub.
-3. Click **Create app** and choose **Deploy a public app from GitHub**.
-4. Select your repository, keep the branch as `main`, and set the main file path to `app.py`.
-5. Under **Advanced settings**, choose **Python 3.11**.
-6. Click **Deploy**. The first build takes several minutes because it installs PyTorch and YOLO.
+```text
+contrast_score   = clip(contrast / 70 × 100, 0, 100)
+sharpness_score  = clip(sharpness / 500 × 100, 0, 100)
+saturation_score = clip(saturation, 0, 100)
 
-## Notes and limitations
+visibility_index = 0.40 × contrast_score
+                 + 0.40 × sharpness_score
+                 + 0.20 × saturation_score
+```
 
-- **Free hosting limits:** The free tier has limited memory. Long or high-resolution videos may be slow or hit the limit. If that happens, try a shorter video or reboot the app from **Manage app**.
-- **Speed:** YOLO runs on a CPU, so video processing is slower than on a computer with a GPU.
-- **Small training set:** The ML model is trained on only the images you upload (7 or more), so its accuracy figure is only a rough demonstration, not a reliable measure of performance.
-- **Features measured after drawing:** In image mode the visibility features are calculated on the image after the detection boxes and text have been drawn on it. This slightly affects the scores.
-- **Saved model files:** The trained model, scaler and label encoder are saved as `visibility_model.pkl`, `ml_scaler.pkl` and `label_encoder.pkl` in a temporary folder. They are not kept permanently when hosted online.
-- **Sessions:** Uploaded images and results are held in memory for your browser session only.
+| Index | Condition |
+| :--- | :--- |
+| 70–100 | GOOD |
+| 40–less than 70 | CAUTION |
+| 20–less than 40 | POOR |
+| Less than 20 | CRITICAL |
 
-## Built with
+The score is an image-based heuristic. It is not a measured visibility distance.
 
-Streamlit, OpenCV, Ultralytics YOLOv8, scikit-learn, pandas, seaborn and matplotlib.
+## Run locally
+
+Use Python 3.11. From your **existing repository folder**, in PowerShell:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Open **http://localhost:8501**. The first launch needs internet access to download `yolov8n.pt` if it is not already available. The dependency installation includes PyTorch and can take time.
+
+### Try the interface
+
+1. Select image input and upload at least seven JPG/PNG images.
+2. Click **Run analysis** and inspect the vehicle previews and feature summary.
+3. If training succeeds, upload a new image for comparison of the rule and model outputs.
+4. Select video input, upload a short clip, and click **Start video processing**.
+
+Training requires at least two condition classes in the data and in the training split. A small or uniform batch may skip training or be too small to split successfully.
+
+## Source map
+
+| File | Responsibility |
+| :--- | :--- |
+| [app.py](app.py) | Streamlit UI, detection, feature extraction, scoring, training, plots, and video processing |
+| [requirements.txt](requirements.txt) | Python dependencies, including CPU PyTorch index configuration |
+| [packages.txt](packages.txt) | System packages for a compatible hosted environment |
+
+Trained artifacts (`visibility_model.pkl`, `ml_scaler.pkl`, and `label_encoder.pkl`) are written to the temporary directory, or to the folder set by `MODEL_DIR`.
+
+## Design & limitations
+
+- **Two different tasks:** vehicle detection uses pretrained YOLO weights; the small visibility classifier learns labels generated by this application's scoring rule.
+- **Evaluation:** a seven-image demonstration cannot establish real-world fog or road-safety performance. No validated accuracy or accident-prevention claim is made.
+- **Image features:** boxes and labels are drawn before feature extraction in image mode, so annotations can affect the measurements. Video uses a different feature path without CLAHE enhancement.
+- **Video motion:** position comparison uses one shared previous position; it is not persistent multi-object tracking.
+- **Runtime:** long or high-resolution clips can be slow on CPU. Streamlit reruns can interrupt processing; the current Stop button is not a dedicated background cancellation system.
+- **Persistence:** uploads and results are session-oriented, and temporary model artifacts may disappear after a hosted restart.
+
+These tradeoffs make useful next steps explicit: evaluate on independently labelled images, extract features before drawing, unify the image/video feature path, and add object tracking.
+
+---
+
+**Krishna Agrawal** · [Python & AI Lab](https://github.com/krishna-ai-cpp/python-ai-lab) · [Portfolio](https://github.com/krishna-ai-cpp)
