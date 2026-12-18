@@ -95,3 +95,13 @@ These tradeoffs make useful next steps explicit: evaluate on independently label
 ---
 
 **Krishna Agrawal** · [Python & AI Lab](https://github.com/krishna-ai-cpp/python-ai-lab) · [Portfolio](https://github.com/krishna-ai-cpp)
+
+
+## 📸 Preview
+
+_Screenshots and demo GIFs coming soon — as the project grows, visuals will be added here._
+
+<!--
+To add a preview: drop images into docs/preview/ and uncomment:
+![Preview](docs/preview/preview.png)
+-->
