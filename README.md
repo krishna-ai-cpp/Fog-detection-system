@@ -1,5 +1,8 @@
 # Fog Visibility & Vehicle Detection
 
+<p align="center"><img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python"> <img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white" alt="Streamlit"> <img src="https://img.shields.io/badge/Ultralytics-111827?style=flat-square" alt="Ultralytics YOLOv8"> <img src="https://img.shields.io/badge/OpenCV-5C3DFF?style=flat-square" alt="OpenCV"></p>
+
+
 **Explore road images and video with vehicle detection and an interpretable visibility score.**
 
 A Streamlit application that combines pretrained YOLOv8n vehicle detection, OpenCV image features, and a small Logistic Regression experiment. The interface brings detections, condition labels, model output, and visualizations into one workflow.
